@@ -1,0 +1,18 @@
+# the built binary
+/odometer-based-preventive-maintenance
+/odometer-based-preventive-maintenance.exe
+
+# the fleet register — the owner's vehicles and costs, never commit them
+*-data.json
+*-data.json.tmp-*
+service-history.csv
+
+# scratch space for local test runs
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

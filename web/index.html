@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Odometer-Based Preventive Maintenance Planner · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Fleet Maintenance Planner <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your fleet register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics &amp; transport · India and the Philippines</p>
+    <h1>Odometer-based preventive maintenance planner</h1>
+    <p class="lede">Service schedules by kilometres and by time, whichever comes first. Type in odometer readings; see what is due, what is overdue and what the current running will bring due next. Keep the full service history per vehicle and see what each one costs to maintain per kilometre.</p>
+    <div class="who">
+      <span class="pill">Fleet owners: trucks, buses, LCVs, jeepneys, tricycles</span>
+      <span class="pill reg">Fitness certificate tie-in · MV Act 1988 s. 56 (IN)</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="vehicle-filter">Vehicle <span class="hint">the whole fleet, or one vehicle</span></label>
+      <select id="vehicle-filter"></select>
+    </div>
+    <div class="field">
+      <label for="asof">As of <span class="hint">today, or look ahead</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="due" aria-pressed="true">Due board</button>
+    <button type="button" data-tab="fitness" aria-pressed="false">Fitness (IN)</button>
+    <button type="button" data-tab="vehicles" aria-pressed="false">Vehicles &amp; odometer</button>
+    <button type="button" data-tab="schedules" aria-pressed="false">Schedules</button>
+    <button type="button" data-tab="log" aria-pressed="false">Log a service</button>
+    <button type="button" data-tab="history" aria-pressed="false">Service history</button>
+    <button type="button" data-tab="costs" aria-pressed="false">Cost per vehicle</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- due board -->
+  <section class="card panel" id="panel-due">
+    <h2>What is due, worst first</h2>
+    <div class="counts" id="due-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="due-table">
+        <thead><tr>
+          <th>Status</th><th>Vehicle</th><th>Task</th><th>Last done</th>
+          <th class="num">Due at km</th><th class="num">Km left</th><th>Due date</th><th>Projected</th><th>Why</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="due-empty" hidden>No schedules yet. Add a vehicle, then give it a schedule under <strong>Schedules</strong>.</p>
+    <p class="note">A task is due at its kilometre limit or its time limit, <strong>whichever comes first</strong>. "Projected" is when the kilometre limit will be reached at the vehicle's recent running rate, worked out from your odometer readings; it is only as good as the readings. Record a reading at least weekly for a useful projection.</p>
+  </section>
+
+  <!-- fitness -->
+  <section class="card panel" id="panel-fitness" hidden>
+    <h2>Certificate of fitness: what to finish before the test</h2>
+    <p class="hint">For Indian transport vehicles you mark as needing a certificate of fitness. A transport vehicle is not deemed validly registered unless it carries a certificate of fitness (Motor Vehicles Act, 1988, section 56). For each vehicle this lists the maintenance that is overdue or falls due before the certificate expires, so the vehicle goes to the test with that work done.</p>
+    <div id="fitness-list"></div>
+    <p class="empty" id="fitness-empty" hidden>No vehicle is marked as needing a fitness certificate. Tick it on the vehicle under <strong>Vehicles &amp; odometer</strong>.</p>
+  </section>
+
+  <!-- vehicles -->
+  <section class="card panel" id="panel-vehicles" hidden>
+    <h2>Vehicles</h2>
+    <div class="tablewrap">
+      <table class="breakdown board" id="vehicle-table">
+        <thead><tr><th>Registration</th><th>Vehicle</th><th>Market</th><th class="num">Odometer</th><th>Read on</th><th class="num">Km / day</th><th>Fitness expiry</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="vehicle-empty" hidden>No vehicles yet.</p>
+
+    <h3 class="sub" id="vehicle-form-title">Add a vehicle</h3>
+    <form id="vehicle-form" autocomplete="off">
+      <input type="hidden" name="id">
+      <div class="row3">
+        <div class="field"><label for="v-reg">Registration number</label><input type="text" id="v-reg" name="regNo" required maxlength="20"></div>
+        <div class="field"><label for="v-label">Make and model <span class="hint">or your nickname</span></label><input type="text" id="v-label" name="label" maxlength="80"></div>
+        <div class="field"><label for="v-kind">Type</label><input type="text" id="v-kind" name="kind" maxlength="40" placeholder="truck, LCV, jeepney"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="v-market">Market <span class="hint">sets the currency</span></label>
+          <select id="v-market" name="market"><option value="IN">India (₹)</option><option value="PH">Philippines (₱)</option></select></div>
+        <div class="field"><label for="v-fit-exp">Fitness certificate expires <span class="hint">date on the certificate</span></label><div class="inp"><input type="date" id="v-fit-exp" name="fitnessExpiry"></div></div>
+        <div class="field"><label for="v-fit-issued">…or work it out from renewal date <span class="hint" id="fit-validity-hint"></span></label><div class="inp"><input type="date" id="v-fit-issued"></div></div>
+      </div>
+      <div class="toggles"><label><input type="checkbox" name="fitnessRequired" id="v-fit-req"> Indian transport vehicle: needs a certificate of fitness</label></div>
+      <div class="field"><label for="v-notes">Notes</label><input type="text" id="v-notes" name="notes" maxlength="300"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save vehicle</button><button class="btn ghost" type="button" id="vehicle-reset">Clear</button></div>
+    </form>
+
+    <h3 class="sub">Record an odometer reading</h3>
+    <form id="reading-form" autocomplete="off">
+      <div class="row3">
+        <div class="field"><label for="r-vehicle">Vehicle</label><select id="r-vehicle" name="vehicleId" required></select></div>
+        <div class="field"><label for="r-date">Date</label><div class="inp"><input type="date" id="r-date" name="date" required></div></div>
+        <div class="field"><label for="r-km">Odometer</label><div class="inp has-suf"><input type="number" id="r-km" name="km" min="0" step="1" required><span class="suf">km</span></div></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save reading</button></div>
+    </form>
+    <div class="tablewrap">
+      <table class="breakdown board narrow" id="reading-table">
+        <thead><tr><th>Date</th><th>Vehicle</th><th class="num">Odometer km</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- schedules -->
+  <section class="card panel" id="panel-schedules" hidden>
+    <h2>Service schedules</h2>
+    <p class="hint">Each task repeats every so many kilometres, every so many months, or both, whichever comes first. Pick the vehicle at the top of the page to see only its schedules.</p>
+    <div class="tablewrap">
+      <table class="breakdown board" id="schedule-table">
+        <thead><tr><th>Vehicle</th><th>Task</th><th class="num">Every km</th><th class="num">Every months</th><th class="num">Warn km</th><th class="num">Warn days</th><th>Last done (before this tool)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="schedule-empty" hidden>No schedules yet.</p>
+
+    <h3 class="sub">Start from a typical schedule</h3>
+    <form id="preset-form" class="row3">
+      <div class="field"><label for="p-vehicle">Vehicle</label><select id="p-vehicle" required></select></div>
+      <div class="field"><label for="p-preset">Starting schedule</label><select id="p-preset"></select></div>
+      <div class="field"><label>&nbsp;</label><button class="btn ghost" type="submit">Add these tasks</button></div>
+    </form>
+    <p class="note">The starting schedules are <strong>indicative round numbers, not manufacturer intervals</strong>. Service intervals depend on the engine, the oil grade, the load and the roads. Edit every interval to match your owner's manual before you rely on it.</p>
+
+    <h3 class="sub" id="schedule-form-title">Add a task</h3>
+    <form id="schedule-form" autocomplete="off">
+      <input type="hidden" name="id">
+      <div class="row3">
+        <div class="field"><label for="s-vehicle">Vehicle</label><select id="s-vehicle" name="vehicleId" required></select></div>
+        <div class="field"><label for="s-task">Task</label><input type="text" id="s-task" name="task" required maxlength="80" placeholder="Engine oil and filter"></div>
+        <div class="field"><label for="s-cat">Category</label><select id="s-cat" name="category">
+          <option value="engine">engine</option><option value="brakes">brakes</option><option value="tyres">tyres</option>
+          <option value="filters">filters</option><option value="electrical">electrical</option><option value="general">general</option></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="s-km">Every <span class="hint">km, 0 = time only</span></label><div class="inp has-suf"><input type="number" id="s-km" name="everyKm" min="0" step="1" value="0"><span class="suf">km</span></div></div>
+        <div class="field"><label for="s-mo">Every <span class="hint">months, 0 = km only</span></label><div class="inp has-suf"><input type="number" id="s-mo" name="everyMonths" min="0" max="240" step="1" value="0"><span class="suf">mo</span></div></div>
+        <div class="field"><label for="s-lkm">Warn this far ahead</label><div class="inp has-suf"><input type="number" id="s-lkm" name="leadKm" min="0" step="1" value="500"><span class="suf">km</span></div></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="s-ld">…and</label><div class="inp has-suf"><input type="number" id="s-ld" name="leadDays" min="0" step="1" value="14"><span class="suf">days</span></div></div>
+        <div class="field"><label for="s-bd">Last done on <span class="hint">optional, before you started here</span></label><div class="inp"><input type="date" id="s-bd" name="baseDate"></div></div>
+        <div class="field"><label for="s-bk">…at odometer</label><div class="inp has-suf"><input type="number" id="s-bk" name="baseKm" min="0" step="1"><span class="suf">km</span></div></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save task</button><button class="btn ghost" type="button" id="schedule-reset">Clear</button></div>
+    </form>
+  </section>
+
+  <!-- log a service -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>Log a service or repair</h2>
+    <form id="service-form" autocomplete="off">
+      <div class="row3">
+        <div class="field"><label for="j-vehicle">Vehicle</label><select id="j-vehicle" name="vehicleId" required></select></div>
+        <div class="field"><label for="j-date">Date</label><div class="inp"><input type="date" id="j-date" name="date" required></div></div>
+        <div class="field"><label for="j-km">Odometer at the workshop</label><div class="inp has-suf"><input type="number" id="j-km" name="km" min="0" step="1" required><span class="suf">km</span></div></div>
+      </div>
+      <fieldset class="tasks"><legend>Scheduled tasks done <span class="hint">each one restarts its interval from this date and reading</span></legend>
+        <div class="toggles" id="j-tasks"></div>
+        <p class="empty" id="j-tasks-empty" hidden>This vehicle has no schedules. Describe the work below.</p>
+      </fieldset>
+      <div class="field"><label for="j-work">Work done <span class="hint">parts replaced, faults found</span></label><input type="text" id="j-work" name="work" maxlength="500"></div>
+      <div class="row3">
+        <div class="field"><label for="j-parts">Parts</label><div class="inp has-pre"><span class="pre cur">₹</span><input type="text" inputmode="decimal" id="j-parts" name="parts" placeholder="0.00"></div></div>
+        <div class="field"><label for="j-labour">Labour</label><div class="inp has-pre"><span class="pre cur">₹</span><input type="text" inputmode="decimal" id="j-labour" name="labour" placeholder="0.00"></div></div>
+        <div class="field"><label for="j-shop">Workshop</label><input type="text" id="j-shop" name="workshop" maxlength="120"></div>
+      </div>
+      <div class="toggles"><label><input type="checkbox" name="breakdown"> Unplanned: a breakdown or roadside repair</label></div>
+      <div class="field"><label for="j-notes">Notes</label><input type="text" id="j-notes" name="notes" maxlength="300"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save to history</button></div>
+    </form>
+  </section>
+
+  <!-- history -->
+  <section class="card panel" id="panel-history" hidden>
+    <h2>Service history</h2>
+    <div class="tablewrap">
+      <table class="breakdown board" id="history-table">
+        <thead><tr><th>Date</th><th>Vehicle</th><th class="num">Odometer</th><th>Work</th><th>Workshop</th><th class="num">Parts</th><th class="num">Labour</th><th class="num">Total</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="history-empty" hidden>Nothing logged yet.</p>
+    <div class="btnrow"><a class="btn ghost" href="/api/history.csv" download>Download history as CSV</a></div>
+  </section>
+
+  <!-- costs -->
+  <section class="card panel" id="panel-costs" hidden>
+    <h2>Maintenance cost per vehicle</h2>
+    <div class="row3">
+      <div class="field"><label for="c-from">From <span class="hint">blank = all history</span></label><div class="inp"><input type="date" id="c-from"></div></div>
+      <div class="field"><label for="c-to">To</label><div class="inp"><input type="date" id="c-to"></div></div>
+    </div>
+    <div class="counts" id="cost-totals"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="cost-table">
+        <thead><tr><th>Vehicle</th><th class="num">Services</th><th class="num">Parts</th><th class="num">Labour</th><th class="num">Total</th><th class="num">Km run</th><th class="num">Per km</th><th class="num">Breakdown share</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Per-km cost divides the spend in the period by the distance the odometer readings show for the same period. A vehicle with fewer than two readings shows no per-km figure. "Breakdown share" is the part of the spend on repairs you marked as unplanned: the number preventive maintenance is meant to push down. Rupee and peso fleets are totalled separately, never added together.</p>
+  </section>
+
+  <!-- settings -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <form id="settings-form">
+      <div class="row3">
+        <div class="field"><label for="st-lead">Fitness reminder <span class="hint">days before expiry</span></label><input type="number" id="st-lead" name="fitnessLeadDays" min="1" max="365" step="1"></div>
+        <div class="field"><label for="st-valid">Fitness validity <span class="hint">months; check current rules</span></label><input type="number" id="st-valid" name="fitnessValidityMonths" min="1" max="120" step="1"></div>
+        <div class="field"><label for="st-win">Running-rate window <span class="hint">days of readings</span></label><input type="number" id="st-win" name="forecastWindowDays" min="7" max="730" step="1"></div>
+      </div>
+      <p class="note">Fitness validity is used only to suggest an expiry from a renewal date. The validity of a certificate of fitness is set under the Central Motor Vehicles Rules, 1989 and depends on the vehicle's age and class, and it has been amended. <strong>Check current rules</strong>, and type the date printed on the certificate, which always wins.</p>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <h3 class="sub">Your data</h3>
+    <p class="hint">Everything is in one file on this machine: <code id="data-file-full"></code>. Back it up by copying that file. Nothing is sent anywhere.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed · planning aid, not a statutory record</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

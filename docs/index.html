@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Odometer-Based Preventive Maintenance Planner · Open MSME</title>
+<meta name="description" content="A free, single-binary fleet maintenance planner: service schedules by kilometres and by time, odometer-based due alerts with projections, full service history per vehicle, maintenance cost per vehicle and per km, and a certificate-of-fitness tie-in for Indian transport vehicles.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Fleet Maintenance Planner <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics &amp; transport · India and the Philippines</p>
+    <h1>Odometer-based preventive maintenance planner</h1>
+    <p class="lede">Maintenance done only when something breaks means breakdowns mid-route, cargo stuck on the highway and no record of what each vehicle has had done. This tool sets service schedules by kilometres and by time, tells you from the odometer what is due, keeps every vehicle's service history, and shows what each one costs to maintain per kilometre.</p>
+    <div class="who">
+      <span class="pill">Fleet owners: trucks, buses, LCVs, jeepneys, tricycles</span>
+      <span class="pill reg">Fitness certificate tie-in · Motor Vehicles Act 1988 s. 56 (IN)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>Schedules by km and by time, whichever comes first.</strong> Every task on a vehicle (engine oil, brakes, tyres, filters, greasing, coolant) repeats every so many kilometres, every so many months, or both. A truck that runs hard hits the kilometre limit first; a vehicle parked for the monsoon hits the time limit first. The tool watches both and the earlier one decides.</p>
+    <p><strong>Odometer-based due alerts.</strong> You type in odometer readings as you take them (at fuelling, at the end of a trip, weekly). The due board lists every task across the fleet, worst first: <em>overdue</em>, <em>due soon</em> (inside a warning distance or warning period you set per task), <em>no data</em>, and <em>within interval</em>. A reading that would make the odometer run backwards is refused, because one mistyped digit would otherwise make every task look done or overdue.</p>
+    <p><strong>Projections from how the vehicle is actually running.</strong> From the readings in the last 90 days (you can change this) the tool works out kilometres per day and projects the date each kilometre limit will be reached. A task whose projected date falls inside its warning period moves to <em>due soon</em> before the kilometres alone would say so, which gives you time to plan the workshop visit around the trip schedule.</p>
+    <p><strong>Full service history.</strong> Each workshop visit records the date, the odometer, the scheduled tasks done (each of which restarts from that visit), the work in your own words, the workshop, and parts and labour separately. Mark a visit as an unplanned breakdown so the reactive spend shows up on its own. The whole history downloads as a CSV.</p>
+    <p><strong>Maintenance cost per vehicle.</strong> For any period: spend per vehicle, parts and labour, the kilometres the odometer shows for the same period, cost per kilometre, and the share of spend that went on breakdowns. Rupee and peso vehicles are totalled separately and never added together.</p>
+    <p><strong>Fitness certificate tie-in (India).</strong> Mark an Indian transport vehicle as needing a certificate of fitness and record its expiry. The fitness view shows each certificate's position and, for each vehicle, the maintenance that is overdue or will fall due before the certificate expires. That is the work to get done before the vehicle goes for its fitness test.</p>
+
+    <h2>Who it's for</h2>
+    <p>Owners of small fleets in <strong>India</strong> and the <strong>Philippines</strong>: goods carriers with a handful of trucks, school and staff bus operators, LCV and pickup fleets doing local delivery, jeepney and tricycle operators. These are owners who keep service records in a notebook, or don't keep them at all, and find out a vehicle was overdue when it stops.</p>
+
+    <h2>The rules it implements</h2>
+    <h3>Certificate of fitness, India</h3>
+    <p>Under the <strong>Motor Vehicles Act, 1988, section 56</strong>, a transport vehicle is not deemed to be validly registered unless it carries a certificate of fitness. The validity of that certificate is set under the <strong>Central Motor Vehicles Rules, 1989</strong> (rule 62). It depends on the vehicle's class and age and has been amended over the years, so <strong>this tool does not assert a validity period</strong>. It has an editable "fitness validity" setting, 12 months by default and labelled <em>check current rules</em>, used only to suggest an expiry from a renewal date. The date printed on the certificate always wins.</p>
+    <p>The tie-in is planning, not inspection: the tool does not know what your testing station checks. It tells you which of <em>your own</em> scheduled tasks fall due before the certificate does.</p>
+    <h3>Philippines</h3>
+    <p>No Philippine rule is encoded. A Philippine vehicle gets the same schedules, history and costs, in pesos. Registration renewal and inspection requirements are not modelled.</p>
+
+    <h2>A worked example</h2>
+    <p>A truck read <code>50,000 km</code> on 1 January and <code>62,000 km</code> on 2 March: 12,000 km in 60 days, so it runs 200 km a day. Its engine oil is set to every <code>15,000 km</code> or <code>6 months</code>, warn <code>1,000 km</code> or <code>14 days</code> ahead, last done on 1 January at 50,000 km.</p>
+    <pre>Engine oil and oil filter      last done 2026-01-01 at 50,000 km
+  due at                       65,000 km   or 2026-07-01
+  km left on 2 March           3,000
+  projected at 200 km/day      2026-03-17   (3,000 / 200 = 15 days)
+  status on 2 March            OK           (15 days out, warning is 14)
+  status on 3 March            Due soon     "at the current running rate, reaches 65,000 km in about 14 days"
+  reading 65,400 on 20 March   Overdue      "400 km over"</pre>
+    <p>The truck's certificate of fitness expires on 20 March. On 2 March the fitness view says it has 18 days left and lists <em>Engine oil and oil filter</em> under "get this done before the fitness test", because it is projected due on 17 March. Coolant, due in two years, is not listed.</p>
+    <p>Two visits are logged in February: an oil change for ₹7,000.00 and a clutch plate that failed on the road for ₹18,000.00, marked as a breakdown. Over the 12,000 km the readings show, the cost panel gives <code>₹25,000.00</code> spent, <code>₹2.08</code> per km, and a breakdown share of <code>72%</code>.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/odometer-based-preventive-maintenance
+cd odometer-based-preventive-maintenance
+go build -o odometer-based-preventive-maintenance .
+./odometer-based-preventive-maintenance
+
+# choose a different port or data file
+./odometer-based-preventive-maintenance -addr 127.0.0.1:8157 -data ~/fleet.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. Add a vehicle, record two odometer readings a few days apart, and start its schedule from one of the typical starting lists under <strong>Schedules</strong>. Then edit each interval to match the owner's manual.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown in the interface. It is written with owner-only permissions, and written atomically (to a temporary file, then renamed), so an interrupted save cannot corrupt it. Back it up by copying that one file. The tool binds to loopback and makes <strong>no outbound network call</strong>: no account, no telemetry, no third-party script or font. Money is held in whole paise or centavos, never as floating-point numbers.</p>
+
+    <div class="featgrid">
+      <div class="feat"><h3>Km or months, whichever first</h3><p>Every task carries both limits, its own warning distance and its own warning period.</p></div>
+      <div class="feat"><h3>Projected due dates</h3><p>Kilometres per day from your recent readings turn a kilometre limit into a date you can plan around.</p></div>
+      <div class="feat"><h3>Odometer sanity</h3><p>Readings and workshop odometers must never run backwards; a typo is caught when you type it.</p></div>
+      <div class="feat"><h3>Service history</h3><p>Every visit with tasks, work, workshop, parts and labour. Export to CSV, with formula injection guarded.</p></div>
+      <div class="feat"><h3>Cost per km</h3><p>Spend over distance per vehicle and per fleet, with the breakdown share shown separately.</p></div>
+      <div class="feat"><h3>Fitness tie-in</h3><p>For Indian transport vehicles: the work to finish before the certificate of fitness falls due.</p></div>
+    </div>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p><strong>The starting schedules are indicative round numbers, not manufacturer intervals.</strong> Service intervals depend on the engine, the oil, the load and the roads. Use them to get started, then set each interval from the owner's manual.</p>
+      <p>It does not read the odometer for you: there is no GPS, telematics or OBD link. Projections are only as good as the readings you type in. An odometer replacement or rollover is not modelled; a reading lower than an earlier one is refused. After a meter change, export the history, then delete the old readings so the new meter can start.</p>
+      <p>It does not track parts stock, tyres by serial number, fuel, drivers, or permits other than the fitness certificate. It is a planning aid, not a statutory record and not legal advice. Confirm fitness-certificate requirements with your RTO or testing station.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
