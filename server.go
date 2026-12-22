@@ -157,9 +157,31 @@ func (s *Server) handleSuggestFitness(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errors.New("give the date the certificate was issued or renewed"))
 		return
 	}
-	var months int
-	s.store.Read(func(f *fleet.Fleet) { months = f.Settings.FitnessValidityMonths })
-	writeJSON(w, http.StatusOK, map[string]any{"issued": issued, "months": months, "expiry": fleet.SuggestFitnessExpiry(issued, months)})
+	registered, err := s.dateParam(r, "registered", false)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	months, why, err := fleet.FitnessMonths(registered, issued, r.URL.Query().Get("eRickshaw") == "true")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.store.Read(func(f *fleet.Fleet) {
+		if fixed := f.Settings.FitnessValidityMonths; fixed > 0 && fixed != months {
+			rule := "Rule 62 goes by the vehicle's age"
+			if months > 0 {
+				rule = "Rule 62 gives " + why
+			}
+			why = fmt.Sprintf("your own fixed setting of %d months. %s", fixed, rule)
+			months = fixed
+		}
+	})
+	var expiry fleet.Date
+	if months > 0 {
+		expiry = fleet.SuggestFitnessExpiry(issued, months)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"issued": issued, "months": months, "expiry": expiry, "why": why})
 }
 
 func (s *Server) handleHistoryCSV(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +204,8 @@ type vehicleBody struct {
 	Market          string     `json:"market"`
 	FitnessRequired bool       `json:"fitnessRequired"`
 	FitnessExpiry   fleet.Date `json:"fitnessExpiry"`
+	FirstRegistered fleet.Date `json:"firstRegistered"`
+	ERickshaw       bool       `json:"eRickshaw"`
 	Notes           string     `json:"notes"`
 }
 
@@ -192,7 +216,8 @@ func (s *Server) handlePutVehicle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := fleet.Vehicle{ID: body.ID, RegNo: body.RegNo, Label: strings.TrimSpace(body.Label), Kind: strings.TrimSpace(body.Kind),
-		Market: fleet.Market(body.Market), FitnessRequired: body.FitnessRequired, FitnessExpiry: body.FitnessExpiry, Notes: strings.TrimSpace(body.Notes)}
+		Market: fleet.Market(body.Market), FitnessRequired: body.FitnessRequired, FitnessExpiry: body.FitnessExpiry,
+		FirstRegistered: body.FirstRegistered, ERickshaw: body.ERickshaw, Notes: strings.TrimSpace(body.Notes)}
 	var saved fleet.Vehicle
 	s.write(w, func(f *fleet.Fleet) (err error) { saved, err = f.PutVehicle(v); return }, func() any { return saved })
 }

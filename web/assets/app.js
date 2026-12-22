@@ -5,6 +5,7 @@
   "use strict";
 
   var state = null;
+  var asked = 0, suggested = "", replaced = ""; // the fitness expiry this tool last filled in, and what stood there before
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, attrs) {
@@ -83,7 +84,9 @@
       ["r-date", "j-date"].forEach(function (id) { if (!$(id).value) $(id).value = s.today; $(id).max = s.today; });
       fillVehicleSelect($("vehicle-filter"), true);
       ["r-vehicle", "p-vehicle", "s-vehicle", "j-vehicle"].forEach(function (id) { fillVehicleSelect($(id), false); });
-      $("fit-validity-hint").textContent = "adds " + s.settings.fitnessValidityMonths + " months, less a day";
+      var fixed = s.settings.fitnessValidityMonths;
+      $("validity-notice").hidden = !(fixed > 0 && s.vehicles.some(function (v) { return v.market === "IN"; }));
+      $("validity-saved").textContent = fixed + " months";
       var p = $("p-preset");
       if (!p.options.length) s.presets.forEach(function (pr) { p.appendChild(el("option", { value: pr.key, text: pr.label + " (" + pr.tasks.length + " tasks)" })); });
       var f = $("settings-form");
@@ -170,11 +173,14 @@
     var f = $("vehicle-form");
     f.elements.id.value = v.id; f.elements.regNo.value = v.regNo; f.elements.label.value = v.label || "";
     f.elements.kind.value = v.kind || ""; f.elements.market.value = v.market; f.elements.fitnessExpiry.value = v.fitnessExpiry || "";
+    f.elements.firstRegistered.value = v.firstRegistered || ""; f.elements.eRickshaw.checked = !!v.eRickshaw;
+    clearSuggestion();
     f.elements.fitnessRequired.checked = !!v.fitnessRequired; f.elements.notes.value = v.notes || "";
     $("vehicle-form-title").textContent = "Edit " + v.regNo;
     f.scrollIntoView({ block: "start" });
   }
-  function resetVehicle() { $("vehicle-form").reset(); $("vehicle-form").elements.id.value = ""; $("vehicle-form-title").textContent = "Add a vehicle"; }
+  function clearSuggestion() { $("v-fit-issued").value = ""; $("fit-why").textContent = ""; suggested = ""; asked++; }
+  function resetVehicle() { clearSuggestion(); $("vehicle-form").reset(); $("vehicle-form").elements.id.value = ""; $("vehicle-form-title").textContent = "Add a vehicle"; }
 
   function renderReadings() {
     var body = $("reading-table").tBodies[0]; body.textContent = "";
@@ -278,17 +284,25 @@
     api("PUT", "/api/vehicle", {
       id: f.elements.id.value, regNo: f.elements.regNo.value, label: f.elements.label.value, kind: f.elements.kind.value,
       market: f.elements.market.value, fitnessRequired: f.elements.fitnessRequired.checked,
-      fitnessExpiry: f.elements.fitnessExpiry.value, notes: f.elements.notes.value
+      fitnessExpiry: f.elements.fitnessExpiry.value, firstRegistered: f.elements.firstRegistered.value,
+      eRickshaw: f.elements.eRickshaw.checked, notes: f.elements.notes.value
     }).then(function (v) { flash(v.regNo + " saved"); resetVehicle(); refresh(); }).catch(fail);
   });
   $("vehicle-reset").addEventListener("click", resetVehicle);
-  $("v-fit-issued").addEventListener("change", function (e) {
-    if (!e.target.value) return;
-    api("GET", "/api/suggest-fitness?issued=" + encodeURIComponent(e.target.value)).then(function (s) {
-      $("v-fit-exp").value = s.expiry;
-      flash("Suggested expiry " + s.expiry + ". Check it against the date printed on the certificate.");
+  function suggestFitness() {
+    // A suggestion made from the old inputs must not outlive them.
+    if (suggested && $("v-fit-exp").value === suggested) $("v-fit-exp").value = replaced;
+    suggested = ""; $("fit-why").textContent = "";
+    var turn = ++asked;
+    if (!$("v-fit-issued").value) return;
+    api("GET", "/api/suggest-fitness?issued=" + encodeURIComponent($("v-fit-issued").value) +
+      "&registered=" + encodeURIComponent($("v-first-reg").value) + "&eRickshaw=" + $("v-erick").checked).then(function (s) {
+      if (turn !== asked) return; // the inputs changed again meanwhile
+      if (s.expiry) { replaced = $("v-fit-exp").value; $("v-fit-exp").value = suggested = s.expiry; }
+      $("fit-why").textContent = s.expiry ? "Suggested expiry " + s.expiry + ": " + s.why.replace(/\.$/, "") + ". Check it against the date printed on the certificate, which always wins." : s.why;
     }).catch(fail);
-  });
+  }
+  ["v-fit-issued", "v-first-reg", "v-erick"].forEach(function (id) { $(id).addEventListener("change", suggestFitness); });
 
   $("reading-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -332,6 +346,10 @@
   });
   $("j-vehicle").addEventListener("change", renderTaskTicks);
 
+  $("validity-take").addEventListener("click", function () {
+    api("PUT", "/api/settings", { fitnessLeadDays: state.settings.fitnessLeadDays, fitnessValidityMonths: 0, forecastWindowDays: state.settings.forecastWindowDays })
+      .then(function () { flash("Fitness renewals now follow each vehicle's age. Recorded dates are unchanged."); suggestFitness(); refresh(); }).catch(fail);
+  });
   $("settings-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target;

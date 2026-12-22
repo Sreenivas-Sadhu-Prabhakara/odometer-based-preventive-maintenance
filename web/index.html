@@ -47,6 +47,11 @@
     </div>
   </div>
 
+  <div class="note" id="validity-notice" hidden>
+    <p>Your saved setting adds <strong id="validity-saved"></strong> to every fitness renewal, whatever the vehicle's age. A single figure is out of date: since 5 April 2022 at the latest, a renewal lasts 2 years for a transport vehicle up to 8 years old and 1 year for an older one (Central Motor Vehicles Rules 1989, rule 62). An expiry you took from the old suggestion may be a year early, so compare it with the certificate. Recorded dates are not changed.</p>
+    <button class="btn ghost" type="button" id="validity-take">Use the vehicle's age instead</button>
+  </div>
+
   <nav class="tabs seg" aria-label="Sections">
     <button type="button" data-tab="due" aria-pressed="true">Due board</button>
     <button type="button" data-tab="fitness" aria-pressed="false">Fitness (IN)</button>
@@ -108,9 +113,14 @@
         <div class="field"><label for="v-market">Market <span class="hint">sets the currency</span></label>
           <select id="v-market" name="market"><option value="IN">India (₹)</option><option value="PH">Philippines (₱)</option></select></div>
         <div class="field"><label for="v-fit-exp">Fitness certificate expires <span class="hint">date on the certificate</span></label><div class="inp"><input type="date" id="v-fit-exp" name="fitnessExpiry"></div></div>
-        <div class="field"><label for="v-fit-issued">…or work it out from renewal date <span class="hint" id="fit-validity-hint"></span></label><div class="inp"><input type="date" id="v-fit-issued"></div></div>
+        <div class="field"><label for="v-first-reg">First registered <span class="hint">on the RC; its age sets the fitness period</span></label><div class="inp"><input type="date" id="v-first-reg" name="firstRegistered"></div></div>
       </div>
-      <div class="toggles"><label><input type="checkbox" name="fitnessRequired" id="v-fit-req"> Indian transport vehicle: needs a certificate of fitness</label></div>
+      <div class="row3">
+        <div class="field"><label for="v-fit-issued">…or work it out from the renewal date</label><div class="inp"><input type="date" id="v-fit-issued"></div></div>
+      </div>
+      <p class="hint" id="fit-why" role="status"></p>
+      <div class="toggles"><label><input type="checkbox" name="fitnessRequired" id="v-fit-req"> Indian transport vehicle: needs a certificate of fitness</label>
+        <label><input type="checkbox" name="eRickshaw" id="v-erick"> It is an e-rickshaw or e-cart</label></div>
       <div class="field"><label for="v-notes">Notes</label><input type="text" id="v-notes" name="notes" maxlength="300"></div>
       <div class="btnrow"><button class="btn primary" type="submit">Save vehicle</button><button class="btn ghost" type="button" id="vehicle-reset">Clear</button></div>
     </form>
@@ -237,10 +247,10 @@
     <form id="settings-form">
       <div class="row3">
         <div class="field"><label for="st-lead">Fitness reminder <span class="hint">days before expiry</span></label><input type="number" id="st-lead" name="fitnessLeadDays" min="1" max="365" step="1"></div>
-        <div class="field"><label for="st-valid">Fitness validity <span class="hint">months; check current rules</span></label><input type="number" id="st-valid" name="fitnessValidityMonths" min="1" max="120" step="1"></div>
+        <div class="field"><label for="st-valid">Fixed fitness validity <span class="hint">months; 0 = from each vehicle's age</span></label><input type="number" id="st-valid" name="fitnessValidityMonths" min="0" max="120" step="1"></div>
         <div class="field"><label for="st-win">Running-rate window <span class="hint">days of readings</span></label><input type="number" id="st-win" name="forecastWindowDays" min="7" max="730" step="1"></div>
       </div>
-      <p class="note">Fitness validity is used only to suggest an expiry from a renewal date. The validity of a certificate of fitness is set under the Central Motor Vehicles Rules, 1989 and depends on the vehicle's age and class, and it has been amended. <strong>Check current rules</strong>, and type the date printed on the certificate, which always wins.</p>
+      <p class="note">Leave the fixed fitness validity at 0. The tool then suggests an expiry from the renewal date and the vehicle's age: 2 years up to 8 years old, 1 year when older (Central Motor Vehicles Rules 1989, rule 62(1)(b)), and 3 years for an e-rickshaw or e-cart, which was read in one older copy of the rule only. Enter your own months only if your RTO tells you otherwise. Type the date printed on the certificate, which always wins.</p>
       <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
     </form>
     <h3 class="sub">Your data</h3>

@@ -39,6 +39,8 @@ type Vehicle struct {
 	// certificate of fitness (Motor Vehicles Act 1988, s. 56).
 	FitnessRequired bool   `json:"fitnessRequired"`
 	FitnessExpiry   Date   `json:"fitnessExpiry,omitempty"`
+	FirstRegistered Date   `json:"firstRegistered,omitempty"` // the age decides how long a renewal lasts
+	ERickshaw       bool   `json:"eRickshaw,omitempty"`       // e-rickshaw or e-cart: its own period
 	Notes           string `json:"notes,omitempty"`
 }
 
@@ -95,14 +97,18 @@ func (s Service) Total() int64 { return s.PartsMinor + s.LabourMinor }
 
 // Settings are the owner's own parameters.
 type Settings struct {
-	FitnessLeadDays       int `json:"fitnessLeadDays"`
-	FitnessValidityMonths int `json:"fitnessValidityMonths"` // check current rules
+	FitnessLeadDays int `json:"fitnessLeadDays"`
+	// FitnessValidityMonths is one fixed period for every vehicle. Zero works it
+	// out from each vehicle's age (FitnessMonths). Files saved before the
+	// December 2026 law update hold 12, the old default; it is kept until the
+	// owner drops it.
+	FitnessValidityMonths int `json:"fitnessValidityMonths"`
 	ForecastWindowDays    int `json:"forecastWindowDays"`
 }
 
 // DefaultSettings are starting points, all editable.
 func DefaultSettings() Settings {
-	return Settings{FitnessLeadDays: 30, FitnessValidityMonths: 12, ForecastWindowDays: 90}
+	return Settings{FitnessLeadDays: 30, ForecastWindowDays: 90}
 }
 
 // Fleet is everything the tool stores.
@@ -137,9 +143,6 @@ func (f *Fleet) Normalise() {
 	d := DefaultSettings()
 	if f.Settings.FitnessLeadDays <= 0 {
 		f.Settings.FitnessLeadDays = d.FitnessLeadDays
-	}
-	if f.Settings.FitnessValidityMonths <= 0 {
-		f.Settings.FitnessValidityMonths = d.FitnessValidityMonths
 	}
 	if f.Settings.ForecastWindowDays <= 0 {
 		f.Settings.ForecastWindowDays = d.ForecastWindowDays
@@ -181,6 +184,9 @@ func (f *Fleet) PutVehicle(v Vehicle) (Vehicle, error) {
 		return v, errors.New("the fitness-certificate tie-in is for Indian transport vehicles")
 	}
 	if _, err := ParseDate(string(v.FitnessExpiry)); err != nil {
+		return v, err
+	}
+	if _, err := ParseDate(string(v.FirstRegistered)); err != nil {
 		return v, err
 	}
 	for _, other := range f.Vehicles {
@@ -442,8 +448,8 @@ func (f *Fleet) PutSettings(s Settings) error {
 	if s.FitnessLeadDays < 1 || s.FitnessLeadDays > 365 {
 		return errors.New("fitness reminder lead must be 1 to 365 days")
 	}
-	if s.FitnessValidityMonths < 1 || s.FitnessValidityMonths > 120 {
-		return errors.New("fitness validity must be 1 to 120 months")
+	if s.FitnessValidityMonths < 0 || s.FitnessValidityMonths > 120 {
+		return errors.New("the fixed fitness validity must be 1 to 120 months, or 0 to work it out from each vehicle's age")
 	}
 	if s.ForecastWindowDays < 7 || s.ForecastWindowDays > 730 {
 		return errors.New("the running-rate window must be 7 to 730 days")

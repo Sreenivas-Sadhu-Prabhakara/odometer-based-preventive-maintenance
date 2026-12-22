@@ -114,9 +114,18 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	var sug map[string]any
-	call(t, s, "GET", "/api/suggest-fitness?issued=2026-03-18", "", &sug)
-	if sug["expiry"] != "2027-03-17" {
-		t.Errorf("suggest %v", sug)
+	for query, want := range map[string]string{
+		"issued=2026-03-18":                       "", // age unknown
+		"issued=2026-03-18&registered=2020-01-15": "2028-03-17",
+		"issued=2026-03-18&registered=2015-01-15": "2027-03-17",
+		"issued=2026-03-18&eRickshaw=true":        "2029-03-17",
+	} {
+		if call(t, s, "GET", "/api/suggest-fitness?"+query, "", &sug); sug["expiry"] != want || sug["why"] == "" {
+			t.Errorf("suggest %s: %v", query, sug)
+		}
+	}
+	if code := call(t, s, "GET", "/api/suggest-fitness?issued=2026-03-18&registered=2026-03-19", "", nil); code != 400 {
+		t.Errorf("renewal before registration %d", code)
 	}
 
 	req := httptest.NewRequest("GET", "/api/history.csv", nil)
@@ -170,6 +179,43 @@ func TestStaticAndHeaders(t *testing.T) {
 	if rec.Code != http.StatusOK || rec.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("index %d %v", rec.Code, rec.Header())
 	}
+}
+
+// A file saved by the first version holds its 12-month default. It must open
+// unchanged, keep suggesting 12 and say so, until the owner drops the figure.
+func TestOldFileKeepsItsTwelveMonths(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.json")
+	old := `{"vehicles":[{"id":"v1","regNo":"MH12AB1000","label":"","kind":"truck","market":"IN","fitnessRequired":true,"fitnessExpiry":"2026-03-20"}],
+"readings":[],"schedules":[],"services":[],"settings":{"fitnessLeadDays":30,"fitnessValidityMonths":12,"forecastWindowDays":90},"nextId":1}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer(store, fstest.MapFS{})
+	const url = "/api/suggest-fitness?issued=2026-03-18&registered=2020-01-15"
+	var sug map[string]any
+	call(t, s, "GET", url, "", &sug)
+	if sug["expiry"] != "2027-03-17" || !strings.Contains(sug["why"].(string), "Rule 62 gives 2 years") {
+		t.Errorf("old setting: %v", sug)
+	}
+	if code := call(t, s, "PUT", "/api/settings", `{"fitnessLeadDays":30,"fitnessValidityMonths":0,"forecastWindowDays":90}`, nil); code != 200 {
+		t.Fatalf("drop the old figure: %d", code)
+	}
+	if store, err = OpenStore(path); err != nil {
+		t.Fatal(err)
+	}
+	s = NewServer(store, fstest.MapFS{})
+	if call(t, s, "GET", url, "", &sug); sug["expiry"] != "2028-03-17" {
+		t.Errorf("age rule after reopening: %v", sug)
+	}
+	store.Read(func(f *fleet.Fleet) {
+		if f.Vehicles[0].FitnessExpiry != "2026-03-20" {
+			t.Errorf("a recorded expiry changed: %s", f.Vehicles[0].FitnessExpiry)
+		}
+	})
 }
 
 func TestOpenStoreRejectsCorruptFile(t *testing.T) {

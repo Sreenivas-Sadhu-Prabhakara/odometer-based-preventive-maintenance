@@ -285,6 +285,32 @@ func TestFitnessTieIn(t *testing.T) {
 	}
 }
 
+func TestFitnessMonths(t *testing.T) {
+	for _, c := range []struct {
+		registered, issued Date
+		eRickshaw          bool
+		want               int
+	}{
+		{"2018-06-10", "2026-06-10", false, 24}, // eight years old to the day
+		{"2018-06-10", "2026-06-11", false, 12}, // the day after
+		{"2020-02-29", "2028-02-29", false, 24},
+		{"2026-01-05", "2026-01-05", false, 24}, // a new vehicle
+		{"", "2026-06-10", false, 0},            // age unknown: no guess
+		{"", "2026-06-10", true, 36},
+		{"2010-01-01", "2026-06-10", true, 36},
+		{"2018-06-10", "2022-04-04", false, 0}, // before the first day the sources agree on
+		{"2018-06-10", "2022-04-05", false, 24},
+	} {
+		got, why, err := FitnessMonths(c.registered, c.issued, c.eRickshaw)
+		if err != nil || got != c.want || why == "" {
+			t.Errorf("%+v: got %d %q %v", c, got, why, err)
+		}
+	}
+	if _, _, err := FitnessMonths("2026-06-10", "2026-06-09", false); err == nil {
+		t.Error("a renewal before registration was accepted")
+	}
+}
+
 func TestCostsPerVehicle(t *testing.T) {
 	f, v, s := truck(t)
 	ph := mustVehicle(t, f, Vehicle{RegNo: "ABC 1234", Market: Philippines})
@@ -371,5 +397,8 @@ func TestSettingsValidation(t *testing.T) {
 	}
 	if err := f.PutSettings(Settings{FitnessLeadDays: 45, FitnessValidityMonths: 24, ForecastWindowDays: 60}); err != nil {
 		t.Error(err)
+	}
+	if err := f.PutSettings(Settings{FitnessLeadDays: 45, ForecastWindowDays: 60}); err != nil || New().Settings.FitnessValidityMonths != 0 {
+		t.Errorf("the age rule must be allowed and be the default: %v", err)
 	}
 }
