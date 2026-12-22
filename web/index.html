@@ -64,7 +64,7 @@
   <section class="card panel" id="panel-due">
     <h2>What is due, worst first</h2>
     <div class="counts" id="due-counts"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="due-table">
         <thead><tr>
           <th>Status</th><th>Vehicle</th><th>Task</th><th>Last done</th>
@@ -88,7 +88,7 @@
   <!-- vehicles -->
   <section class="card panel" id="panel-vehicles" hidden>
     <h2>Vehicles</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="vehicle-table">
         <thead><tr><th>Registration</th><th>Vehicle</th><th>Market</th><th class="num">Odometer</th><th>Read on</th><th class="num">Km / day</th><th>Fitness expiry</th><th></th></tr></thead>
         <tbody></tbody>
@@ -124,7 +124,7 @@
       </div>
       <div class="btnrow"><button class="btn primary" type="submit">Save reading</button></div>
     </form>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board narrow" id="reading-table">
         <thead><tr><th>Date</th><th>Vehicle</th><th class="num">Odometer km</th><th></th></tr></thead>
         <tbody></tbody>
@@ -136,7 +136,7 @@
   <section class="card panel" id="panel-schedules" hidden>
     <h2>Service schedules</h2>
     <p class="hint">Each task repeats every so many kilometres, every so many months, or both, whichever comes first. Pick the vehicle at the top of the page to see only its schedules.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="schedule-table">
         <thead><tr><th>Vehicle</th><th>Task</th><th class="num">Every km</th><th class="num">Every months</th><th class="num">Warn km</th><th class="num">Warn days</th><th>Last done (before this tool)</th><th></th></tr></thead>
         <tbody></tbody>
@@ -204,7 +204,7 @@
   <!-- history -->
   <section class="card panel" id="panel-history" hidden>
     <h2>Service history</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="history-table">
         <thead><tr><th>Date</th><th>Vehicle</th><th class="num">Odometer</th><th>Work</th><th>Workshop</th><th class="num">Parts</th><th class="num">Labour</th><th class="num">Total</th><th></th></tr></thead>
         <tbody></tbody>
@@ -222,7 +222,7 @@
       <div class="field"><label for="c-to">To</label><div class="inp"><input type="date" id="c-to"></div></div>
     </div>
     <div class="counts" id="cost-totals"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="cost-table">
         <thead><tr><th>Vehicle</th><th class="num">Services</th><th class="num">Parts</th><th class="num">Labour</th><th class="num">Total</th><th class="num">Km run</th><th class="num">Per km</th><th class="num">Breakdown share</th></tr></thead>
         <tbody></tbody>
