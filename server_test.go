@@ -115,10 +115,11 @@ func TestEndToEnd(t *testing.T) {
 
 	var sug map[string]any
 	for query, want := range map[string]string{
-		"issued=2026-03-18":                       "", // age unknown
-		"issued=2026-03-18&registered=2020-01-15": "2028-03-17",
-		"issued=2026-03-18&registered=2015-01-15": "2027-03-17",
-		"issued=2026-03-18&eRickshaw=true":        "2029-03-17",
+		"issued=2026-03-18&transport=true":                        "", // age unknown
+		"issued=2026-03-18&transport=true&registered=2020-01-15":  "2028-03-17",
+		"issued=2026-03-18&transport=true&registered=2015-01-15":  "2027-03-17",
+		"issued=2026-03-18&transport=true&eRickshaw=true":         "2029-03-17",
+		"issued=2026-03-18&transport=false&registered=2015-01-15": "", // private or Philippine vehicle
 	} {
 		if call(t, s, "GET", "/api/suggest-fitness?"+query, "", &sug); sug["expiry"] != want || sug["why"] == "" {
 			t.Errorf("suggest %s: %v", query, sug)
@@ -195,7 +196,7 @@ func TestOldFileKeepsItsTwelveMonths(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := NewServer(store, fstest.MapFS{})
-	const url = "/api/suggest-fitness?issued=2026-03-18&registered=2020-01-15"
+	const url = "/api/suggest-fitness?issued=2026-03-18&registered=2020-01-15&transport=true"
 	var sug map[string]any
 	call(t, s, "GET", url, "", &sug)
 	if sug["expiry"] != "2027-03-17" || !strings.Contains(sug["why"].(string), "Rule 62 gives 2 years") {

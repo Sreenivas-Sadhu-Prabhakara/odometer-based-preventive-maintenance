@@ -162,7 +162,7 @@ func (s *Server) handleSuggestFitness(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	months, why, err := fleet.FitnessMonths(registered, issued, r.URL.Query().Get("eRickshaw") == "true")
+	months, why, err := fleet.FitnessMonths(registered, issued, r.URL.Query().Get("transport") == "true", r.URL.Query().Get("eRickshaw") == "true")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

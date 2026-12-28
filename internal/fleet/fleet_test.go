@@ -301,12 +301,24 @@ func TestFitnessMonths(t *testing.T) {
 		{"2018-06-10", "2022-04-04", false, 0}, // before the first day the sources agree on
 		{"2018-06-10", "2022-04-05", false, 24},
 	} {
-		got, why, err := FitnessMonths(c.registered, c.issued, c.eRickshaw)
+		got, why, err := FitnessMonths(c.registered, c.issued, true, c.eRickshaw)
 		if err != nil || got != c.want || why == "" {
 			t.Errorf("%+v: got %d %q %v", c, got, why, err)
 		}
 	}
-	if _, _, err := FitnessMonths("2026-06-10", "2026-06-09", false); err == nil {
+	// Clause (a): a new e-rickshaw gets two years like any new transport
+	// vehicle; clause (ba)'s three years is for a renewal.
+	if got, _, _ := FitnessMonths("2026-11-02", "2026-11-02", true, true); got != 24 {
+		t.Errorf("new e-rickshaw: %d months, want 24", got)
+	}
+	// Clause (b) is for transport vehicles. A private car (clauses (e), (f))
+	// or a Philippine vehicle must get no figure from it.
+	for _, e := range []bool{false, true} {
+		if got, why, _ := FitnessMonths("2010-05-01", "2026-05-01", false, e); got != 0 || !strings.Contains(why, "transport") {
+			t.Errorf("not a transport vehicle: %d %q", got, why)
+		}
+	}
+	if _, _, err := FitnessMonths("2026-06-10", "2026-06-09", true, false); err == nil {
 		t.Error("a renewal before registration was accepted")
 	}
 }

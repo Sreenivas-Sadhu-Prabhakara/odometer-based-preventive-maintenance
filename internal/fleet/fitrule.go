@@ -27,18 +27,24 @@ const (
 // FitnessMonths is the validity rule 62 gives a transport vehicle's certificate
 // renewed on issued. Zero months means the rule cannot be applied; why then
 // says what is missing. The vehicle's age is counted to the renewal date.
-func FitnessMonths(registered, issued Date, eRickshaw bool) (months int, why string, err error) {
+// transport is false for a non-transport or a Philippine vehicle: clause (b)
+// does not cover it (G.S.R. 349(E) gave non-transport vehicles clauses (e), (f)).
+func FitnessMonths(registered, issued Date, transport, eRickshaw bool) (months int, why string, err error) {
 	switch {
 	case !registered.IsZero() && issued < registered:
 		return 0, "", errors.New("the renewal date is before the vehicle was first registered")
+	case !transport:
+		return 0, "No suggestion: rule 62(1)(b) is for Indian transport vehicles. Tick \"Indian transport vehicle\" if this is one, or type the date printed on the certificate.", nil
 	case issued < fitnessRuleFrom:
 		return 0, fmt.Sprintf("No suggestion: a certificate issued before %s has run out by now. Type the date printed on the current one.", fitnessRuleFrom), nil
+	case issued == registered:
+		return fitnessYoungMonths, "2 years, for a new transport vehicle (rule 62(1)(a))", nil
 	case eRickshaw:
-		return fitnessERickshawMonths, "3 years, for an e-rickshaw or e-cart (read in one older copy of the rule: check it)", nil
+		return fitnessERickshawMonths, "3 years, for an e-rickshaw or e-cart renewal (rule 62(1)(ba), read in one older copy of the rule: check it)", nil
 	case registered.IsZero():
 		return 0, "No suggestion: the period depends on the vehicle's age. Enter the date of first registration, or type the date printed on the certificate.", nil
 	case issued <= registered.AddMonths(fitnessAgeLimitMonths):
-		return fitnessYoungMonths, "2 years, because the vehicle is up to 8 years old", nil
+		return fitnessYoungMonths, "2 years, because the vehicle is up to 8 years old (rule 62(1)(b))", nil
 	}
-	return fitnessOldMonths, "1 year, because the vehicle is more than 8 years old", nil
+	return fitnessOldMonths, "1 year, because the vehicle is more than 8 years old (rule 62(1)(b))", nil
 }

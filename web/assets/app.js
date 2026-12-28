@@ -296,13 +296,14 @@
     var turn = ++asked;
     if (!$("v-fit-issued").value) return;
     api("GET", "/api/suggest-fitness?issued=" + encodeURIComponent($("v-fit-issued").value) +
-      "&registered=" + encodeURIComponent($("v-first-reg").value) + "&eRickshaw=" + $("v-erick").checked).then(function (s) {
+      "&registered=" + encodeURIComponent($("v-first-reg").value) + "&eRickshaw=" + $("v-erick").checked +
+      "&transport=" + ($("v-market").value === "IN" && $("v-fit-req").checked)).then(function (s) {
       if (turn !== asked) return; // the inputs changed again meanwhile
       if (s.expiry) { replaced = $("v-fit-exp").value; $("v-fit-exp").value = suggested = s.expiry; }
       $("fit-why").textContent = s.expiry ? "Suggested expiry " + s.expiry + ": " + s.why.replace(/\.$/, "") + ". Check it against the date printed on the certificate, which always wins." : s.why;
     }).catch(fail);
   }
-  ["v-fit-issued", "v-first-reg", "v-erick"].forEach(function (id) { $(id).addEventListener("change", suggestFitness); });
+  ["v-fit-issued", "v-first-reg", "v-erick", "v-market", "v-fit-req"].forEach(function (id) { $(id).addEventListener("change", suggestFitness); });
 
   $("reading-form").addEventListener("submit", function (e) {
     e.preventDefault();
